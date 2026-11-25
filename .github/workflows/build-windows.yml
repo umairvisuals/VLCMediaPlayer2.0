@@ -1,0 +1,53 @@
+name: Build Windows app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.1'
+          arch: 'win64_msvc2022_64'
+          cache: true
+
+      - name: Set up the Visual Studio compiler
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Download VLC SDK
+        shell: pwsh
+        run: |
+          curl.exe -L --fail --retry 3 -o vlc.zip https://download.videolan.org/pub/videolan/vlc/3.0.21/win64/vlc-3.0.21-win64.zip
+          Expand-Archive vlc.zip -DestinationPath C:\vlc
+          Get-ChildItem C:\vlc
+
+      - name: Build
+        shell: pwsh
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
+            -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" `
+            -DVLC_SDK=C:/vlc/vlc-3.0.21/sdk
+          cmake --build build
+
+      - name: Collect everything the app needs
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item build\vlc_redesign.exe dist\
+          windeployqt --release --qmldir qml dist\vlc_redesign.exe
+          Copy-Item C:\vlc\vlc-3.0.21\libvlc.dll dist\
+          Copy-Item C:\vlc\vlc-3.0.21\libvlccore.dll dist\
+          Copy-Item C:\vlc\vlc-3.0.21\plugins dist\plugins -Recurse
+
+      - name: Upload the finished app
+        uses: actions/upload-artifact@v4
+        with:
+          name: VLC-Redesign-Windows
+          path: dist
