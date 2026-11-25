@@ -64,3 +64,4 @@ if(WIN32)
 endif()
 
 target_include_directories(vlc_redesign PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set_target_properties(vlc_redesign PROPERTIES OUTPUT_NAME "VLCMediaPlayer2.0")
