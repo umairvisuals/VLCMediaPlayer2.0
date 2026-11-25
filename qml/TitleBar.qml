@@ -130,7 +130,7 @@ Rectangle {
 
     Text {
         anchors.centerIn: parent
-        text: "VLC Media Player"
+        text: "VLCMediaPlayer2.0"
         color: Theme.textDim
         font.family: Theme.font
         font.pixelSize: 12
