@@ -58,8 +58,10 @@ jobs:
       - name: Collect everything the app needs
         shell: pwsh
         run: |
+          $exe = Get-ChildItem build -Filter *.exe -File | Where-Object { $_.Name -match 'VLCMediaPlayer2|vlc_redesign' } | Select-Object -First 1
+          Write-Host "Found: $($exe.FullName)"
           New-Item -ItemType Directory dist | Out-Null
-          Copy-Item "build\VLCMediaPlayer2.0.exe" dist\
+          Copy-Item $exe.FullName "dist\VLCMediaPlayer2.0.exe"
           windeployqt --release --qmldir qml "dist\VLCMediaPlayer2.0.exe"
           Copy-Item "$env:VLC_ROOT\libvlc.dll" dist\
           Copy-Item "$env:VLC_ROOT\libvlccore.dll" dist\
