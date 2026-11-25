@@ -26,28 +26,38 @@ jobs:
         run: |
           curl.exe -L --fail --retry 3 -o vlc.zip https://download.videolan.org/pub/videolan/vlc/3.0.21/win64/vlc-3.0.21-win64.zip
           Expand-Archive vlc.zip -DestinationPath C:\vlc
-          Get-ChildItem C:\vlc
+          $h = Get-ChildItem C:\vlc -Recurse -Filter vlc.h | Select-Object -First 1
+          if (-not $h) {
+            Write-Host "vlc.h was not found. Folder contents:"
+            Get-ChildItem C:\vlc -Recurse -Depth 2 | Select-Object -First 80 -ExpandProperty FullName
+            exit 1
+          }
+          $sdk = $h.Directory.Parent.Parent.FullName
+          Write-Host "SDK folder: $sdk"
+          Get-ChildItem "$sdk\lib"
+          "VLC_SDK=$($sdk -replace '\\','/')" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build
         shell: pwsh
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release `
             -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" `
-            -DVLC_SDK=C:/vlc/vlc-3.0.21/sdk
+            -DVLC_SDK="$env:VLC_SDK"
           cmake --build build
 
       - name: Collect everything the app needs
         shell: pwsh
         run: |
+          $root = Split-Path $env:VLC_SDK
           New-Item -ItemType Directory dist | Out-Null
           Copy-Item build\vlc_redesign.exe dist\
           windeployqt --release --qmldir qml dist\vlc_redesign.exe
-          Copy-Item C:\vlc\vlc-3.0.21\libvlc.dll dist\
-          Copy-Item C:\vlc\vlc-3.0.21\libvlccore.dll dist\
-          Copy-Item C:\vlc\vlc-3.0.21\plugins dist\plugins -Recurse
+          Copy-Item "$root\libvlc.dll" dist\
+          Copy-Item "$root\libvlccore.dll" dist\
+          Copy-Item "$root\plugins" dist\plugins -Recurse
 
       - name: Upload the finished app
         uses: actions/upload-artifact@v4
         with:
-          name: VLC-Redesign-Windows
+          name: VLCMediaPlayer2.0
           path: dist
